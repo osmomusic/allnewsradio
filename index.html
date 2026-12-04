@@ -46,7 +46,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--glow);outl
 
 <style>
 /* iPhone 18 Pro Max: 1320x2868px @3x = 440x956pt */
-.app{position:relative;width:100%;max-width:440px;height:100dvh;max-height:956px;display:flex;flex-direction:column;overflow:hidden;
+.app{position:relative;width:100%;max-width:440px;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
   padding:max(env(safe-area-inset-top),12px) 14px 0;
   background:
    repeating-linear-gradient(92deg,rgba(0,0,0,.10) 0 2px,rgba(255,255,255,.025) 2px 5px,rgba(0,0,0,.06) 5px 9px),
@@ -94,7 +94,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--glow);outl
 .needle{position:absolute;top:14px;bottom:14px;width:4px;margin-inline-start:-2px;left:50%;border-radius:2px;
   background:linear-gradient(90deg,#ff5a47,var(--red),#6d0c08);box-shadow:0 0 8px rgba(255,60,40,.7);transition:left .9s cubic-bezier(.3,1.4,.5,1)}
 .needle.drag{transition:none}
-.freq{position:absolute;top:6px;left:50%;transform:translateX(-50%);font:700 12px Heebo;color:var(--ink2);direction:ltr;background:rgba(255,245,215,.8);padding:0 8px;border-radius:8px}
+.freq{position:absolute;top:6px;left:50%;transform:translateX(-50%);font:700 12px Heebo;color:var(--ink2);direction:rtl;unicode-bidi:plaintext;background:rgba(255,245,215,.8);padding:0 8px;border-radius:8px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;transition:font-size .3s}
+.playing .freq{font-size:14px;color:var(--ink);box-shadow:0 0 10px rgba(255,190,80,.6)}
 </style>
  <section class="dial" aria-label="חוגת תדרים">
   <div class="glass" id="glass" role="slider" tabindex="0" aria-label="כיוון תדר" aria-valuemin="88" aria-valuemax="108">
@@ -138,13 +139,14 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--glow);outl
  </section>
 
 <style>
-.card{flex:none;position:relative;margin-top:8px;border-radius:22px;padding:8px 10px;display:flex;gap:12px;align-items:center;
+.card{flex:none;position:relative;margin-top:8px;border-radius:22px;padding:8px 10px;max-height:140px;overflow:hidden;transition:max-height .5s ease,opacity .35s ease,margin .5s ease,padding .5s ease,border-width .5s ease,transform .5s ease;display:flex;gap:12px;align-items:center;
   background:linear-gradient(180deg,#fbf2d8,var(--cream2));border:3px solid var(--gold);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 20px rgba(160,110,40,.2)}
 .art{flex:none;width:88px;height:88px;border-radius:16px;overflow:hidden;
   background:repeating-linear-gradient(90deg,#7a0f0c 0 8px,#b0241b 8px 14px,#5c0906 14px 18px);box-shadow:inset 0 0 22px #000;display:grid;place-items:center}
 .art svg{width:62px;height:80px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.6));transform-origin:50% 100%}
 .playing .art svg{animation:sway 3s ease-in-out infinite}
 @keyframes sway{50%{transform:rotate(-3deg) scale(1.03)}}
+.playing .card{max-height:0;opacity:0;margin-top:0;padding-block:0;border-width:0;transform:scale(.96)}
 .np{flex:1;text-align:center}
 .np .lbl{display:flex;align-items:center;gap:10px;justify-content:center;font:700 14px "Frank Ruhl Libre";color:var(--ink2)}
 .np .lbl::before,.np .lbl::after{content:"";height:1px;flex:0 1 40px;background:var(--ink2)}
@@ -206,7 +208,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--glow);outl
  </section>
 
 <style>
-.bar{flex:none;margin:0 -14px;padding:12px 18px max(env(safe-area-inset-bottom),12px);border-radius:30px 30px 0 0;
+.bar{flex:none;margin:0 -14px;padding:12px 18px max(calc(env(safe-area-inset-bottom) - 8px),10px);border-radius:30px 30px 0 0;
   background:linear-gradient(180deg,#4a2412,#24100700),linear-gradient(180deg,#3b1b0b,#1c0c05);border-top:3px solid var(--gold);box-shadow:0 -6px 16px rgba(0,0,0,.5)}
 @media(min-width:500px){.bar{padding-bottom:30px}}
 .tr{display:flex;align-items:center;justify-content:space-between;direction:ltr}
@@ -336,7 +338,7 @@ const MIN=87.5,MAX=108.5,pct=f=>(f-MIN)/(MAX-MIN)*100;
 const dialX=f=>(62+(f-88)/20*256)/400*100;
 const setNeedle=(f,txt=true)=>{$('#needle').style.left=dialX(f)+'%';if(txt)$('#freqTxt').textContent='FM '+f.toFixed(1);$('#glass').setAttribute('aria-valuenow',f.toFixed(1))};
 
-const showFreq=s=>{if(s.f)setNeedle(s.f);else{setNeedle(108,false);$('#freqTxt').textContent='שידור ברשת'}};
+const showFreq=s=>{if(s.f)setNeedle(s.f);else setNeedle(108,false);$('#freqTxt').textContent=s.n+' • '+(s.f?s.f.toFixed(1)+' FM':'שידור ברשת')};
 /* static noise on tuning */
 let ac,noiseBuf;
 const crackle=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*.35,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)}
@@ -356,7 +358,7 @@ function render(){const v=visible();
  rows.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',+r.dataset.i===cur)&&r.classList.toggle('on',+r.dataset.i===cur));
 }
 rows.addEventListener('click',e=>{const fb=e.target.closest('[data-fav]');if(fb){e.stopPropagation();const id=fb.dataset.fav;favs.has(id)?favs.delete(id):favs.add(id);store.set('favs',[...favs]);toast(favs.has(id)?'נוסף למועדפים ❤':'הוסר מהמועדפים');render();const nb=rows.querySelector(`[data-fav="${id}"]`);nb&&nb.classList.add('pop');return}
- const r=e.target.closest('.row');if(r){const i=+r.dataset.i;i===cur&&!audio.paused?pause():tune(i,true)}});
+ const r=e.target.closest('.row');if(r){if(!query&&$('#search').classList.contains('open'))$('#search').classList.remove('open');const i=+r.dataset.i;i===cur&&!audio.paused?pause():tune(i,true)}});
 rows.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('row')){e.preventDefault();tune(+e.target.dataset.i,true)}});
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));filter=b.dataset.f;render()});
 
