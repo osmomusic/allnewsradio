@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="כל החדשות">
+<meta name="theme-color" content="#2a140a">
+<title>כל החדשות - Osmo Radio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Suez+One&family=Heebo:wght@400;500;700;800&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, nostalgic, a 1950s wooden tube radio come alive
+   IDEA: the app behaves like a real valve radio: glass dial, brass knobs, speaker grille
+   PICTURE: the radio console itself, needle slides to each station
+   COLOUR: walnut wood, brass gold, parchment cream, valve-glow amber, one red needle
+   LAYOUT: one phone column: header, dial, knobs+grille, now playing, station list, transport */
+:root{
+  --wood1:#2a140a;--wood2:#4a2412;--wood3:#6b3519;
+  --gold:#d8b169;--gold2:#f4dc9b;--gold3:#8f6a2c;
+  --cream:#f3e7cb;--cream2:#e6d3a8;--ink:#3a1d0e;--ink2:#6e4a2c;
+  --red:#b3211a;--glow:#ffcf6b;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+@media(max-width:499px){html,body{position:fixed;inset:0;width:100%}}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+input{-webkit-user-select:text;user-select:text}
+.app{touch-action:none}.rows{touch-action:pan-y}.tabs{touch-action:pan-x}.search input,#vol{touch-action:none}
+button,.row,.tab{touch-action:manipulation}
+body{font:16px/1.45 Heebo,system-ui,sans-serif;color:var(--ink);overflow-x:clip;
+  background:
+   radial-gradient(120% 80% at 50% 0%,#5a2c14 0%,#1d0d06 70%),
+   #1d0d06;display:flex;justify-content:center;align-items:center;height:100dvh}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--glow);outline-offset:3px;border-radius:12px}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,230,160,.65),rgba(255,230,160,0) 70%);transform:scale(0);animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(2.6);opacity:0}}
+.press{transition:transform .12s ease}.press:active{transform:scale(.9)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* iPhone 18 Pro Max: 1320x2868px @3x = 440x956pt */
+.app{position:relative;width:100%;max-width:440px;height:100dvh;max-height:956px;display:flex;flex-direction:column;overflow:hidden;
+  padding:max(env(safe-area-inset-top),12px) 14px 0;
+  background:
+   repeating-linear-gradient(92deg,rgba(0,0,0,.10) 0 2px,rgba(255,255,255,.025) 2px 5px,rgba(0,0,0,.06) 5px 9px),
+   repeating-linear-gradient(88deg,rgba(120,50,20,.25) 0 40px,rgba(40,15,5,.25) 40px 70px),
+   linear-gradient(180deg,var(--wood3),var(--wood2) 40%,var(--wood1));
+  box-shadow:0 0 0 1px #000,0 30px 80px rgba(0,0,0,.6)}
+@media(min-width:500px){body{height:auto;min-height:100vh;overflow:auto;padding:24px 0}.app{width:460px;max-width:none;height:976px;max-height:none;flex:none;border-radius:62px;border:10px solid #111;box-shadow:0 0 0 2px #555,0 40px 90px rgba(0,0,0,.7);padding-top:54px}
+ .app::before{content:"";position:absolute;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;z-index:5}}
+.top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 8px}
+.ib{position:relative;overflow:hidden;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--gold)}
+.ib svg{width:28px;height:28px}
+.brand{text-align:center;flex:1}
+.brand h1{margin:0;font:400 36px/1 "Suez One",serif;color:var(--gold2);letter-spacing:1px;
+  text-shadow:0 2px 0 #3a1a08,0 0 18px rgba(255,200,100,.25);display:flex;align-items:center;justify-content:center;gap:10px}
+.brand h1 .w{display:inline-flex;gap:3px;color:var(--gold);font-size:20px;opacity:.55;transition:opacity .3s}
+.playing .brand h1 .w{opacity:1}
+.playing .brand h1 .w path{animation:wave 1.4s ease-in-out infinite}
+.brand h1 .w i{font-style:normal;display:inline-block}
+.brand h1 .w .a2{animation-delay:.2s!important}.brand h1 .w .a3{animation-delay:.4s!important}
+@keyframes wave{0%,100%{opacity:.35}50%{opacity:1}}
+.brand small{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--gold);font:500 17px "Frank Ruhl Libre",serif}
+.brand small::before,.brand small::after{content:"";height:1px;width:46px;background:linear-gradient(90deg,transparent,var(--gold))}
+.brand small::after{transform:scaleX(-1)}
+.search{max-height:0;overflow:hidden;transition:max-height .35s ease,margin .35s}
+.search.open{max-height:70px;margin-bottom:10px}
+.search input{width:100%;height:48px;border-radius:24px;border:2px solid var(--gold3);background:var(--cream);
+  padding:0 18px;font:500 16px Heebo;color:var(--ink);box-shadow:inset 0 2px 6px rgba(0,0,0,.25)}
+</style>
+<div class="app" id="app">
+ <header class="top">
+  <span class="ib" aria-hidden="true"></span>
+  <div class="brand"><h1><span class="w" aria-hidden="true"><svg style="transform:scaleX(-1)" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="a1" d="M15 8a5 5 0 0 0 0 8"/><path class="a2" d="M11 5a9 9 0 0 0 0 14"/><path class="a3" d="M7 2a13 13 0 0 0 0 20"/></svg></span>כל החדשות<span class="w" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="a1" d="M15 8a5 5 0 0 0 0 8"/><path class="a2" d="M11 5a9 9 0 0 0 0 14"/><path class="a3" d="M7 2a13 13 0 0 0 0 20"/></svg></span></h1><small>תחנות רדיו</small></div>
+  <button class="ib press" id="searchBtn" aria-label="חיפוש"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+ </header>
+ <div class="search" id="search"><input id="q" type="search" placeholder="חפש תחנה…" autocomplete="off"></div>
+
+<style>
+.dial{flex:none;position:relative;border-radius:30px;padding:9px;background:linear-gradient(180deg,var(--gold2),var(--gold3) 45%,var(--gold) 70%,#6d4c1c);
+  box-shadow:0 6px 14px rgba(0,0,0,.5),inset 0 1px 0 #fff6}
+.glass{position:relative;border-radius:22px;height:132px;overflow:hidden;cursor:ew-resize;touch-action:none;
+  background:radial-gradient(130% 120% at 50% 40%,#fbf1d6,#e9d6a6 60%,#c9ad74);box-shadow:inset 0 3px 10px rgba(0,0,0,.45)}
+.glass::after{content:"";position:absolute;inset:0;background:linear-gradient(170deg,rgba(255,255,255,.45),transparent 35%);pointer-events:none}
+.playing .glass{box-shadow:inset 0 3px 10px rgba(0,0,0,.45),inset 0 0 40px rgba(255,190,80,.55)}
+.glass svg{position:absolute;inset:0;width:100%;height:100%}
+.needle{position:absolute;top:14px;bottom:14px;width:4px;margin-inline-start:-2px;left:50%;border-radius:2px;
+  background:linear-gradient(90deg,#ff5a47,var(--red),#6d0c08);box-shadow:0 0 8px rgba(255,60,40,.7);transition:left .9s cubic-bezier(.3,1.4,.5,1)}
+.needle.drag{transition:none}
+.freq{position:absolute;top:6px;left:50%;transform:translateX(-50%);font:700 12px Heebo;color:var(--ink2);direction:ltr;background:rgba(255,245,215,.8);padding:0 8px;border-radius:8px}
+</style>
+ <section class="dial" aria-label="חוגת תדרים">
+  <div class="glass" id="glass" role="slider" tabindex="0" aria-label="כיוון תדר" aria-valuemin="88" aria-valuemax="108">
+   <svg id="scale" direction="ltr" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true"></svg>
+   <div class="freq" id="freqTxt">FM —</div>
+   <div class="needle" id="needle"></div>
+  </div>
+ </section>
+
+<style>
+.console{flex:none;display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:center;gap:8px;margin:10px 0 2px;direction:ltr}
+.kw{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.kw::before,.kw::after{content:"";position:absolute;top:14px;width:12px;height:56px;background:repeating-linear-gradient(180deg,#120804 0 5px,transparent 5px 10px);opacity:.8}
+.kw.l::before{left:-6px}.kw.r::after{right:-6px}.kw.l::after,.kw.r::before{display:none}
+.knob{position:relative;width:80px;height:80px;border-radius:50%;cursor:grab;touch-action:none;
+  background:radial-gradient(circle at 50% 50%,#7a5a22 0 30%,transparent 31%),conic-gradient(from 0deg,#f6e1a4,#9b7431,#f3d995,#7d5a20,#f6e1a4,#a47c36,#f6e1a4);
+  box-shadow:0 8px 14px rgba(0,0,0,.6),0 0 0 5px #3b1b0b,0 0 0 7px #a07a3a,inset 0 0 12px rgba(0,0,0,.45);transition:box-shadow .2s}
+.knob:active{cursor:grabbing;box-shadow:0 4px 8px rgba(0,0,0,.6),0 0 0 5px #3b1b0b,0 0 0 7px var(--glow),inset 0 0 12px rgba(0,0,0,.45)}
+.knob .cap{position:absolute;inset:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#d8b067 40%,#8e6728 80%);
+  box-shadow:inset 0 -3px 6px rgba(0,0,0,.4)}
+.knob .mark{position:absolute;left:50%;top:6px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#3a1a08}
+.knob .rot{position:absolute;inset:0;transition:transform .15s}
+.kl{font:700 15px "Frank Ruhl Libre",serif;color:var(--gold2);direction:rtl}
+.kl::before,.kl::after{content:" • ";color:var(--gold3)}
+.grille{position:relative;height:88px;border-radius:22px;overflow:hidden;display:grid;place-items:center;
+  background:repeating-linear-gradient(45deg,#2a1307 0 2px,transparent 2px 7px),repeating-linear-gradient(-45deg,#2a1307 0 2px,#6a3a18 2px 7px);
+  box-shadow:inset 0 0 0 3px #3a1a08,inset 0 0 20px #000,0 2px 0 #8a5c2a}
+.grille::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,200,90,.0),transparent 70%);transition:background .5s}
+.playing .grille::after{background:radial-gradient(circle,rgba(255,190,80,.35),transparent 70%);animation:breathe 2.2s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.45}}
+.plate{position:relative;z-index:1;padding:4px 26px;border-radius:14px;font:400 28px "Suez One",serif;color:var(--gold2);
+  background:linear-gradient(180deg,#5a2d12,#2b1408);border:2px solid var(--gold);box-shadow:0 3px 6px rgba(0,0,0,.6);transition:text-shadow .4s,color .4s}
+.plate::before,.plate::after{content:"";position:absolute;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--gold)}
+.plate::before{left:8px}.plate::after{right:8px}
+.playing .plate{color:#fff2c4;text-shadow:0 0 12px var(--glow),0 0 24px rgba(255,170,60,.7)}
+</style>
+ <section class="console">
+  <div class="kw l"><div class="knob" id="tuneKnob" role="slider" tabindex="0" aria-label="כיוון תחנה"><div class="rot" id="tuneRot"><div class="cap"></div><div class="mark"></div></div></div><div class="kl">כיוון</div></div>
+  <button class="grille press" id="grille" aria-label="הפעל או השהה"><span class="plate">רדיו</span></button>
+  <div class="kw r"><div class="knob" id="volKnob" role="slider" tabindex="0" aria-label="עוצמה" aria-valuemin="0" aria-valuemax="100"><div class="rot" id="volRot"><div class="cap"></div><div class="mark"></div></div></div><div class="kl">עוצמה</div></div>
+ </section>
+
+<style>
+.card{flex:none;position:relative;margin-top:8px;border-radius:22px;padding:8px 10px;display:flex;gap:12px;align-items:center;
+  background:linear-gradient(180deg,#fbf2d8,var(--cream2));border:3px solid var(--gold);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 20px rgba(160,110,40,.2)}
+.art{flex:none;width:88px;height:88px;border-radius:16px;overflow:hidden;
+  background:repeating-linear-gradient(90deg,#7a0f0c 0 8px,#b0241b 8px 14px,#5c0906 14px 18px);box-shadow:inset 0 0 22px #000;display:grid;place-items:center}
+.art svg{width:62px;height:80px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.6));transform-origin:50% 100%}
+.playing .art svg{animation:sway 3s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(-3deg) scale(1.03)}}
+.np{flex:1;text-align:center}
+.np .lbl{display:flex;align-items:center;gap:10px;justify-content:center;font:700 14px "Frank Ruhl Libre";color:var(--ink2)}
+.np .lbl::before,.np .lbl::after{content:"";height:1px;flex:0 1 40px;background:var(--ink2)}
+.np h2{margin:2px 0 0;font:900 26px/1.1 "Frank Ruhl Libre",serif;color:var(--ink)}
+.np p{margin:2px 0 0;font:500 14px Heebo;color:var(--ink2)}
+.st{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font:700 13px Heebo;padding:2px 10px;border-radius:10px;background:rgba(80,40,10,.1)}
+.st i{width:8px;height:8px;border-radius:50%;background:#999}
+.st.live i{background:#e3261b;animation:blink 1.2s infinite}.st.load i{background:#e0a020;animation:blink .5s infinite}.st.err i{background:#555}
+@keyframes blink{50%{opacity:.25}}
+.eq{display:flex;align-items:flex-end;gap:3px;height:30px;color:var(--gold3)}
+.eq b{width:5px;height:30%;border-radius:2px;background:currentColor}
+.on .eq b,.playing .card .eq b{animation:eq .9s ease-in-out infinite}
+.eq b:nth-child(2){animation-delay:-.3s!important}.eq b:nth-child(3){animation-delay:-.6s!important}.eq b:nth-child(4){animation-delay:-.15s!important}.eq b:nth-child(5){animation-delay:-.45s!important}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+</style>
+ <section class="card" aria-live="polite">
+  <div class="art" aria-hidden="true"><svg viewBox="0 0 60 80"><defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="#8a6526"/><stop offset=".45" stop-color="#fff1c2"/><stop offset="1" stop-color="#7a5620"/></linearGradient></defs>
+   <rect x="16" y="4" width="28" height="40" rx="14" fill="url(#mg)" stroke="#5a3d12"/>
+   <g stroke="#6b4a18" stroke-width="1.2"><path d="M18 14h24M17 20h26M17 26h26M17 32h26M18 38h24"/><path d="M22 6v36M30 4v40M38 6v36"/></g>
+   <path d="M10 30v4a20 20 0 0 0 40 0v-4" fill="none" stroke="url(#mg)" stroke-width="4"/><rect x="27" y="54" width="6" height="14" fill="url(#mg)"/><rect x="16" y="68" width="28" height="7" rx="3" fill="url(#mg)"/></svg></div>
+  <div class="np"><div class="lbl">מנגן כעת</div><h2 id="npName">בחר תחנה</h2><p id="npDesc">לחץ על תחנה מהרשימה</p><div class="st" id="st"><i></i><span id="stTxt">מוכן</span></div></div>
+  <div class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></div>
+ </section>
+
+<style>
+.list{margin-top:10px;border-radius:26px 26px 0 0;background:linear-gradient(180deg,#f8ecd0,var(--cream2));padding:8px 10px 0;flex:1;min-height:0;display:flex;flex-direction:column;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.25)}
+.lh{display:flex;align-items:center;gap:12px;justify-content:center}
+.lh::before,.lh::after{content:"";flex:1;height:4px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);opacity:.6}
+.lh h3{margin:0;font:900 22px "Frank Ruhl Libre",serif}
+.tabs{flex:none;display:flex;gap:6px;margin:6px -10px 6px;padding:0 10px 4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}.tabs::-webkit-scrollbar{display:none}.tab{flex:none;scroll-snap-align:start}
+.tab{position:relative;overflow:hidden;padding:6px 16px;border-radius:16px;font:700 14px Heebo;color:var(--ink2);border:1px solid var(--gold3);transition:background .25s,color .25s}
+.tab.on{background:linear-gradient(180deg,#6b3519,#3a1a08);color:var(--gold2)}
+.rows{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.row{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;gap:12px;padding:8px;border-bottom:1px solid rgba(110,74,44,.3);text-align:right;
+  border-radius:16px;transition:background .3s,transform .2s,box-shadow .3s;animation:in .4s both}
+@keyframes in{from{opacity:0}}
+.row:hover{background:rgba(216,177,105,.18)}
+.row.on{background:linear-gradient(90deg,#f3d995,#d6ae62 60%,#f3dca4);box-shadow:0 0 0 2px var(--gold3),0 4px 10px rgba(0,0,0,.25)}
+.ic{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:var(--gold2);
+  background:linear-gradient(180deg,#6b3519,#3a1a08);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 2px 4px rgba(0,0,0,.4);transition:transform .3s}
+.row.on .ic{background:linear-gradient(180deg,#a3251b,#5a0c08);transform:rotate(-4deg) scale(1.05)}
+.ic svg{width:34px;height:34px}
+.rt{flex:1}
+.rt b{display:block;font:900 19px/1.15 "Frank Ruhl Libre",serif;color:var(--ink)}
+.rt span{font:500 13px Heebo;color:var(--ink2)}
+.rt em{font-style:normal;direction:ltr;display:inline-block;font-weight:700;margin-inline-start:6px}
+.row .eq{height:24px;opacity:0;transition:opacity .3s}.row.on .eq{opacity:1}
+.fav{position:relative;overflow:hidden;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);transition:transform .25s}
+.fav svg{width:22px;height:22px}.fav.on{color:var(--red)}.fav.pop{animation:pop .4s}
+@keyframes pop{50%{transform:scale(1.5)}}
+.chev{color:var(--ink2);font:700 22px Heebo;transition:transform .3s}.row:hover .chev{transform:translateX(-4px)}
+.empty{text-align:center;padding:30px 10px;color:var(--ink2)}
+</style>
+ <section class="list">
+  <div class="lh"><h3>תחנות רדיו</h3></div>
+  <div class="tabs"><button class="tab on press" data-f="all">הכל</button><button class="tab press" data-f="fav">מועדפים</button><button class="tab press" data-f="region">אזוריות</button><button class="tab press" data-f="religion">דתיות</button><button class="tab press" data-f="music">מוזיקה</button><button class="tab press" data-f="talk">חדשות ודיבורים</button></div>
+  <div class="rows" id="rows"></div>
+ </section>
+
+<style>
+.bar{flex:none;margin:0 -14px;padding:12px 18px max(env(safe-area-inset-bottom),12px);border-radius:30px 30px 0 0;
+  background:linear-gradient(180deg,#4a2412,#24100700),linear-gradient(180deg,#3b1b0b,#1c0c05);border-top:3px solid var(--gold);box-shadow:0 -6px 16px rgba(0,0,0,.5)}
+@media(min-width:500px){.bar{padding-bottom:30px}}
+.tr{display:flex;align-items:center;justify-content:space-between;direction:ltr}
+.cb{position:relative;overflow:hidden;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:var(--gold2);
+  border:3px solid var(--gold);background:radial-gradient(circle at 40% 30%,#6b3519,#2a1207);box-shadow:0 4px 8px rgba(0,0,0,.6);transition:transform .15s,box-shadow .2s}
+.cb:active{transform:scale(.88)}
+.cb svg{width:26px;height:26px}
+.big{width:80px;height:80px;border:4px solid var(--gold2);background:radial-gradient(circle at 40% 30%,#fff0bd,#d6aa55 45%,#8d6322);color:#3a1a08;
+  box-shadow:0 0 0 4px #3a1a08,0 0 0 6px var(--gold3),0 6px 14px rgba(0,0,0,.7)}
+.big svg{width:36px;height:36px}
+.playing .big{animation:halo 2s ease-in-out infinite}
+@keyframes halo{50%{box-shadow:0 0 0 4px #3a1a08,0 0 0 6px var(--gold3),0 0 26px 6px rgba(255,200,100,.55)}}
+.big.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.tg{position:relative;overflow:hidden;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--gold3);transition:color .25s,transform .3s}
+.tg svg{width:28px;height:28px}.tg.on{color:var(--glow);filter:drop-shadow(0 0 6px rgba(255,200,100,.8))}
+.tg:active{transform:rotate(180deg) scale(.9)}
+.vol{display:flex;align-items:center;gap:10px;margin-top:8px;direction:ltr}
+.vol .tg{width:40px;height:40px}.vol .tg svg{width:24px;height:24px}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:30px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--p,60%),#5a3a1e var(--p,60%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--gold) var(--p,60%),#5a3a1e var(--p,60%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#c99a4a 60%,#7a5620);box-shadow:0 2px 5px #000;transition:transform .15s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3c4,#c99a4a 60%,#7a5620)}
+</style>
+ <footer class="bar">
+  <div class="tr">
+   <button class="tg press" id="shufBtn" aria-label="ערבוב" title="ערבוב תחנות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+   <button class="cb" id="prevBtn" aria-label="תחנה קודמת"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM20 5v14L9 12z"/></svg></button>
+   <button class="cb big" id="playBtn" aria-label="נגן"><svg id="playIco" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+   <button class="cb" id="nextBtn" aria-label="תחנה הבאה"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 5H18v14h-2.5zM4 5v14l11-7z"/></svg></button>
+   <button class="tg press on" id="repBtn" aria-label="חיבור מחדש אוטומטי" title="חיבור מחדש אוטומטי"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></button>
+  </div>
+  <div class="vol">
+   <button class="tg press" id="muteBtn" aria-label="השתק"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="muteX" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" fill="none" opacity="0"/></svg></button>
+   <input type="range" id="vol" min="0" max="100" value="60" aria-label="עוצמת שמע">
+   <button class="tg press" id="loudBtn" aria-label="הגבר"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+  </div>
+ </footer>
+
+<style>
+.toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,40px);opacity:0;z-index:40;max-width:90vw;padding:10px 18px;border-radius:16px;
+  background:#2a1207;color:var(--gold2);border:2px solid var(--gold);font:700 14px Heebo;transition:.35s;pointer-events:none;text-align:center}
+.toast.show{transform:translate(-50%,0);opacity:1}
+</style>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const ST=[{"id": "glglz", "n": "גלגלצ", "d": "להיטים • מוזיקה ישראלית ועולמית", "f": 91.8, "g": ["music"], "i": "tower", "u": ["https://glzwizzlv.bynetcdn.com/glglz_mp3?awCollectionId=misc&awEpisodeId=glglz", "https://glzicylv01.bynetcdn.com/glglz_mp3", "https://api.bynetcdn.com/Redirector/glz/glglz/ICE-LIVE"]},
+ {"id": "glz", "n": "גלי צה\"ל", "d": "חדשות • אקטואליה • תרבות", "f": 96.6, "g": ["talk"], "i": "news", "u": ["https://glzwizzlv.bynetcdn.com/glz_mp3?awCollectionId=misc&awEpisodeId=glz", "http://glzwizzlv.bynetcdn.com/glz_mp3"]},
+ {"id": "kanbet", "n": "כאן ב'", "d": "רשת ב • חדשות • אקטואליה", "f": 95.0, "g": ["talk"], "i": "news", "u": ["https://28563.live.streamtheworld.com/KAN_BET.mp3", "https://25583.live.streamtheworld.com/KAN_BET.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_BET.mp3"]},
+ {"id": "kan88", "n": "כאן 88", "d": "רוק • ג'אז • בלוז • מוזיקה איכותית", "f": 88.0, "g": ["music"], "i": "sax", "u": ["https://27943.live.streamtheworld.com/KAN_88.mp3", "https://29073.live.streamtheworld.com/KAN_88.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_88.mp3"]},
+ {"id": "gimel", "n": "כאן גימל", "d": "הבית של המוזיקה הישראלית", "f": 97.8, "g": ["music"], "i": "note", "u": ["https://27873.live.streamtheworld.com/KAN_GIMMEL.mp3", "https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_GIMMEL.mp3"]},
+ {"id": "kanmusic", "n": "כאן קול המוזיקה", "d": "מוזיקה קלאסית • קונצרטים", "f": 91.3, "g": ["music"], "i": "violin", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_KOL_HAMUSICA.mp3"]},
+ {"id": "tarbut", "n": "כאן תרבות", "d": "תרבות • ספרות • שיחות", "f": 105.1, "g": ["talk"], "i": "book", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_TARBUT.mp3"]},
+ {"id": "103", "n": "103FM", "d": "רדיו ללא הפסקה • דיבורים • אקטואליה", "f": 103.0, "g": ["talk", "region"], "i": "mic", "u": ["https://cdn.cybercdn.live/103FM/Live/icecast.audio"]},
+ {"id": "eco", "n": "אקו 99FM", "d": "מוזיקה • תוכניות אירוח", "f": 99.0, "g": ["music", "region"], "i": "wave", "u": ["https://eco-live.mediacast.co.il/99fm_aac", "https://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio"]},
+ {"id": "radius", "n": "רדיוס 100FM", "d": "להיטים • פופ • 24/7", "f": 100.0, "g": ["music", "region"], "i": "disc", "u": ["https://cdn.cybercdn.live/Radios_100FM/Audio/icecast.audio"]},
+ {"id": "lev", "n": "רדיו לב המדינה", "d": "מזרחית • ים תיכונית • מרכז", "f": 91.0, "g": ["music", "region"], "i": "heart", "u": ["https://cdn.cybercdn.live/Lev_Hamedina/Audio/icecast.audio", "http://cdn.cybercdn.live/Lev_Hamedina/Audio/icecast.audio"]},
+ {"id": "tlv", "n": "רדיו תל אביב", "d": "102FM • מוזיקה • דיבורים", "f": 102.0, "g": ["music", "region"], "i": "city", "u": ["https://102.livecdn.biz/102fm_aac", "http://102.livecdn.biz/102fm_aac"]},
+ {"id": "haifa", "n": "רדיו חיפה", "d": "אזורית • חיפה והקריות", "f": 107.5, "g": ["region", "talk"], "i": "pin", "u": ["https://1075.livecdn.biz/radiohaifa"]},
+ {"id": "tzafon", "n": "104.5FM רדיו צפון", "d": "אזורית • הצפון • אקטואליה ולהיטים", "f": 104.5, "g": ["region", "talk"], "i": "pin", "u": ["https://radio.streamgates.net/stream/1045fm"]},
+ {"id": "jlm", "n": "רדיו ירושלים 101FM", "d": "אזורית • ירושלים", "f": 101.0, "g": ["region", "music"], "i": "pin", "u": ["https://radio.streamgates.net/stream/101fm"]},
+ {"id": "darom97", "n": "רדיו דרום 97FM", "d": "אזורית • הדרום • חדשות ומוזיקה", "f": 97.0, "g": ["region", "talk"], "i": "pin", "u": ["https://cdn.cybercdn.live/Darom_97FM/Live/icecast.audio"]},
+ {"id": "darom1015", "n": "רדיו דרום 101.5", "d": "אזורית • הדרום • מוזיקה ים תיכונית", "f": 101.5, "g": ["region", "music"], "i": "pin", "u": ["https://cdn.cybercdn.live/Darom_1015FM/Live/icecast.audio"]},
+ {"id": "r90", "n": "רדיו 90FM אמצע הדרך", "d": "אזורית • השרון • מוזיקה ודיבורים", "f": 90.0, "g": ["region", "music"], "i": "pin", "u": ["https://radio.streamgates.net/stream/90fm", "https://cdn.cybercdn.live/Emtza_Haderech/Live_Audio/icecast.audio"]},
+ {"id": "rega", "n": "קול רגע 96FM", "d": "אזורית • עמקים וגליל", "f": 96.0, "g": ["region", "music"], "i": "pin", "u": ["https://cdn.cybercdn.live/Kol_Rega/Live_Audio/icecast.audio", "https://cdn.cybercdn.live/Kol_Rega/Live/icecast.audio"]},
+ {"id": "hatahana", "n": "התחנה 101.5", "d": "אזורית • הגליל המערבי", "f": 101.6, "g": ["region", "music"], "i": "pin", "u": ["https://cdn.cybercdn.live/Hatahana_1015/Live/icecast.audio", "https://cdn.cybercdn.live/Hatahana_1015/Live_Audio/icecast.audio"]},
+ {"id": "galey", "n": "רדיו גלי ישראל", "d": "אזורית • יהודה ושומרון • מוזיקה וחדשות", "f": 94.0, "g": ["region", "religion"], "i": "pin", "u": ["https://cdn.cybercdn.live/Galei_Israel/Live/icecast.audio", "https://cdn.cybercdn.live/Galei_Israel/Live_Audio/icecast.audio"]},
+ {"id": "yizrael", "n": "קול יזרעאל", "d": "אזורית • עמק יזרעאל", "f": 106.0, "g": ["region", "music"], "i": "pin", "u": ["https://radio.streamgates.net/stream/yezreel"]},
+ {"id": "kinneret", "n": "קול הכנרת", "d": "אזורית • טבריה והכנרת", "f": null, "g": ["region"], "i": "pin", "u": ["https://radio.streamgates.net/stream/kinneret"]},
+ {"id": "golan", "n": "קול הגולן", "d": "אזורית • רמת הגולן", "f": null, "g": ["region"], "i": "pin", "u": ["https://liveradio.co.il/kolhagolan"]},
+ {"id": "khz", "n": "קול הצפון", "d": "אזורית • הצפון", "f": null, "g": ["region"], "i": "pin", "u": ["https://live.ecast.co.il/stream/khz"]},
+ {"id": "shfela", "n": "קול השפלה", "d": "אזורית • השפלה", "f": 103.6, "g": ["region"], "i": "pin", "u": ["https://radio.streamgates.net/stream/1036kh"]},
+ {"id": "ramash", "n": "קול רמת השרון", "d": "אזורית • רמת השרון", "f": 103.7, "g": ["region"], "i": "pin", "u": ["https://radio.streamgates.net/stream/1036"]},
+ {"id": "galim", "n": "קול גלים", "d": "אזורית • מוזיקה", "f": 106.1, "g": ["region", "music"], "i": "pin", "u": ["https://live.ecast.co.il/stream/galimlive"]},
+ {"id": "moreshet", "n": "כאן מורשת", "d": "מסורת • יהדות • תרבות", "f": 90.8, "g": ["religion", "talk"], "i": "book", "u": ["https://playerservices.streamtheworld.com/api/livestream-redirect/KAN_MORESHET.mp3"]},
+ {"id": "barama", "n": "קול ברמה", "d": "תורה • מוזיקה חסידית • חדשות", "f": 104.3, "g": ["religion", "talk"], "i": "star", "u": ["https://kb.cdnwz.net/kol_barama", "http://kb.cdnwz.net/kol_barama"]},
+ {"id": "kolchai", "n": "קול חי 93FM", "d": "דתית • חדשות • שיעורים • משפחה", "f": 93.0, "g": ["religion", "talk"], "i": "menorah", "u": ["https://media2.93fm.co.il/live-new"]},
+ {"id": "kolchaimusic", "n": "קול חי מיוזיק", "d": "דתית • מוזיקה יהודית 24/7", "f": null, "g": ["religion", "music"], "i": "menorah", "u": ["https://media2.93fm.co.il/livemusic", "https://live.kcm.fm/livemusic"]},
+ {"id": "mevaser", "n": "מבשר טוב", "d": "מוזיקה חסידית", "f": null, "g": ["religion", "music"], "i": "menorah", "u": ["https://liveradio.co.il/chasidi"]},
+ {"id": "r2000", "n": "רדיו 2000", "d": "מוזיקה יהודית • דתית", "f": null, "g": ["religion", "music"], "i": "menorah", "u": ["https://cdn.cybercdn.live/Radio2000/MP3/icecast.audio"]},
+ {"id": "breslev", "n": "רדיו ברסלב", "d": "שיעורים • ניגונים • ברסלב", "f": null, "g": ["religion", "talk"], "i": "book", "u": ["https://stream.radiobreslev.co.il/live"]},
+ {"id": "toravezimra", "n": "ברסלב פוריו – תורה וזמרה", "d": "ניגונים • שירה • תורה", "f": null, "g": ["religion", "music"], "i": "note", "u": ["https://cast.breslevforyou.co.il/listen/music-toravezimra/radio.mp3"]},
+ {"id": "r770", "n": "רדיו 770 ירושלים", "d": "חב\"ד • ניגונים • שיעורים", "f": null, "g": ["religion"], "i": "menorah", "u": ["https://listen.radioking.com/radio/321044/stream/368747"]},
+ {"id": "tshuva", "n": "תשובה FM", "d": "מוזיקה יהודית • חיזוק", "f": null, "g": ["religion", "music"], "i": "menorah", "u": ["https://stream.zeno.fm/0n5wzu13cpeuv"]}
+];
+const IC={
+ tower:'<path d="M12 9 7 22M12 9l5 13M8.5 18h7M9.7 14.5h4.6" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="12" cy="7.5" r="1.8" fill="currentColor"/><path d="M8.5 4a5 5 0 0 0 0 7M15.5 4a5 5 0 0 1 0 7M6 2a8.5 8.5 0 0 0 0 11M18 2a8.5 8.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/>',
+ news:'<rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 8h12M6 12h5M6 15h5M13 12h5v5h-5z" stroke="currentColor" stroke-width="1.6" fill="none"/>',
+ mic:'<rect x="9" y="2.5" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8M9 6h2M9 9h2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
+ heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 11h2l1-2 2 4 1-2h2" stroke="currentColor" stroke-width="1.5" fill="none"/>',
+ sax:'<path d="M14 3h4M16 3v9a6 6 0 0 1-12 0v-1h4v1a2 2 0 0 0 4 0V3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="16" cy="7" r=".9" fill="currentColor"/><circle cx="16" cy="10" r=".9" fill="currentColor"/>',
+ note:'<path d="M9 18V5l11-2v13" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor"/>',
+ violin:'<path d="M17 3l4 4M19 5l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M11 13c-2-2-5-1-6 1s0 3-1 4 1 3 2 3 2-1 4-1 3-2 2-4" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 16l2 2" stroke="currentColor" stroke-width="1.5"/>',
+ wave:'<path d="M3 12h2l2-6 3 12 3-15 3 15 2-6h3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/>',
+ book:'<path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14" stroke="currentColor" stroke-width="1.8" fill="none"/>',
+ star:'<path d="M12 2.5l2.6 4.6 5.2.8-3.9 3.6 1.1 5.2L12 14.1l-5 2.6 1.1-5.2L4.2 7.9l5.2-.8z" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M8 20h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+ city:'<path d="M3 21h18M5 21V9l5-3v15M10 21V4l6 3v14M16 21v-9l3 2v7" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/>',
+ pin:'<path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="12" cy="9.8" r="2.4" fill="currentColor"/>',
+ menorah:'<path d="M12 6v14M7 20h10M4 8v3a8 5 0 0 0 16 0V8M8 8v3a4 3 0 0 0 8 0V8" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M12 2.5c.8 1 .8 2 0 2.5-.8-.5-.8-1.5 0-2.5zM4 5c.6.7.6 1.5 0 2-.6-.5-.6-1.3 0-2zM20 5c.6.7.6 1.5 0 2-.6-.5-.6-1.3 0-2z" fill="currentColor"/>',
+ disc:'<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 5.5a6.5 6.5 0 0 1 6.5 6.5" stroke="currentColor" stroke-width="1.4" fill="none"/>'
+};
+const $=s=>document.querySelector(s);
+const app=$('#app'),rows=$('#rows'),audio=new Audio();audio.preload='none';
+const store={get(k,d){try{const v=localStorage.getItem('osmoRadio.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('osmoRadio.'+k,JSON.stringify(v))}catch(e){}}};
+let cur=store.get('cur',-1),vol=store.get('vol',60),muted=false,favs=new Set(store.get('favs',[])),filter='all',query='',shuffle=store.get('shuf',false),autoRe=store.get('auto',true);
+let urlIx=0,wantPlay=false,stallT=0,retries=0;
+
+/* ripple on every button */
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height);
+ if(getComputedStyle(b).position==='static')b.style.position='relative';b.style.overflow='hidden';
+ const d=document.createElement('span');d.className='ripple';d.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.appendChild(d);setTimeout(()=>d.remove(),650)});
+const toast=(m)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2600)};
+
+/* dial scale */
+const MIN=87.5,MAX=108.5,pct=f=>(f-MIN)/(MAX-MIN)*100;
+(()=>{let s='<text x="14" y="44" font-family="Frank Ruhl Libre,serif" font-size="19" font-weight="700" fill="#3a1d0e">FM</text><text x="14" y="122" font-family="Frank Ruhl Libre,serif" font-size="18" font-weight="700" fill="#3a1d0e">AM</text><text x="336" y="40" font-size="13" fill="#3a1d0e" font-family="serif">MHz</text><text x="340" y="120" font-size="13" fill="#3a1d0e" font-family="serif">kHz</text><line x1="62" y1="75" x2="318" y2="75" stroke="#3a1d0e" stroke-width="2.5"/>';
+ const X=f=>62+(f-88)/20*256;
+ for(let f=88;f<=108.01;f+=.5){const x=X(f),maj=Math.abs(f%4)<.01,mid=Math.abs(f%1)<.01;s+=`<line x1="${x}" y1="${75-(maj?18:mid?11:6)}" x2="${x}" y2="75" stroke="#3a1d0e" stroke-width="${maj?2:1}"/>`;if(maj)s+=`<text x="${x}" y="48" text-anchor="middle" font-family="Frank Ruhl Libre,serif" font-size="17" font-weight="700" fill="#3a1d0e">${f}</text>`}
+ [530,700,900,1200,1500,1700].forEach((k,i)=>{const x=62+i*51.2;s+=`<text x="${x}" y="118" text-anchor="middle" font-family="Frank Ruhl Libre,serif" font-size="15" font-weight="700" fill="#3a1d0e">${k}</text>`});
+ for(let i=0;i<=40;i++){const x=62+i*6.4;s+=`<line x1="${x}" y1="75" x2="${x}" y2="${75+(i%8?6:13)}" stroke="#3a1d0e" stroke-width="${i%8?1:2}"/>`}
+ ST.filter(t=>t.f).forEach(t=>s+=`<circle cx="${X(t.f)}" cy="75" r="2.6" fill="#b3211a" opacity=".55"/>`);
+ $('#scale').innerHTML=s})();
+const dialX=f=>(62+(f-88)/20*256)/400*100;
+const setNeedle=(f,txt=true)=>{$('#needle').style.left=dialX(f)+'%';if(txt)$('#freqTxt').textContent='FM '+f.toFixed(1);$('#glass').setAttribute('aria-valuenow',f.toFixed(1))};
+
+const showFreq=s=>{if(s.f)setNeedle(s.f);else{setNeedle(108,false);$('#freqTxt').textContent='שידור ברשת'}};
+/* static noise on tuning */
+let ac,noiseBuf;
+const crackle=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*.35,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)}
+ const s=ac.createBufferSource(),g=ac.createGain(),b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=2200;g.gain.value=muted?0:.12*vol/100;s.buffer=noiseBuf;s.connect(b).connect(g).connect(ac.destination);s.start()}catch(e){}};
+
+/* list */
+const visible=()=>ST.map((s,i)=>({s,i})).filter(({s})=>(filter==='all'||(filter==='fav'?favs.has(s.id):s.g.includes(filter)))&&(!query||(s.n+s.d+(s.f||'')).toLowerCase().includes(query)));
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){const v=visible();
+ rows.innerHTML=v.length?v.map(({s,i},k)=>`<div class="row${i===cur?' on':''}" data-i="${i}" role="button" tabindex="0" style="animation-delay:${k*35}ms" aria-label="${esc(s.n)}">
+  <span class="chev" aria-hidden="true">‹</span>
+  <button class="fav${favs.has(s.id)?' on':''}" data-fav="${s.id}" aria-label="מועדף"><svg viewBox="0 0 24 24" fill="${favs.has(s.id)?'currentColor':'none'}" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+  <div class="eq" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></div>
+  <div class="rt"><b>${esc(s.n)}</b><span>${esc(s.d)}<em>${s.f?s.f.toFixed(1)+' FM':'רשת'}</em></span></div>
+  <div class="ic" aria-hidden="true"><svg viewBox="0 0 24 24">${IC[s.i]}</svg></div></div>`).join('')
+ :`<div class="empty">${filter==='fav'?'עוד לא סימנת תחנות מועדפות – לחץ על הלב ליד תחנה':'לא נמצאו תחנות'}</div>`;
+ rows.querySelectorAll('.row').forEach(r=>r.classList.toggle('on',+r.dataset.i===cur)&&r.classList.toggle('on',+r.dataset.i===cur));
+}
+rows.addEventListener('click',e=>{const fb=e.target.closest('[data-fav]');if(fb){e.stopPropagation();const id=fb.dataset.fav;favs.has(id)?favs.delete(id):favs.add(id);store.set('favs',[...favs]);toast(favs.has(id)?'נוסף למועדפים ❤':'הוסר מהמועדפים');render();const nb=rows.querySelector(`[data-fav="${id}"]`);nb&&nb.classList.add('pop');return}
+ const r=e.target.closest('.row');if(r){const i=+r.dataset.i;i===cur&&!audio.paused?pause():tune(i,true)}});
+rows.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('row')){e.preventDefault();tune(+e.target.dataset.i,true)}});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));filter=b.dataset.f;render()});
+
+/* status */
+const status=(k,t)=>{const s=$('#st');s.className='st '+k;$('#stTxt').textContent=t;
+ const ld=k==='load';$('#playBtn').classList.toggle('spin',ld);
+ const pl=k==='live';app.classList.toggle('playing',pl);
+ $('#playIco').innerHTML=(pl||ld)?'<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/>':'<path d="M7 4.5v15l13-7.5z"/>';
+ $('#playBtn').setAttribute('aria-label',(pl||ld)?'השהה':'נגן')};
+
+/* playback */
+function load(){const s=ST[cur];clearTimeout(stallT);audio.src=s.u[urlIx];audio.volume=muted?0:vol/100;status('load','מתחבר לשידור…');
+ const p=audio.play();p&&p.catch(err=>{if(err.name==='NotAllowedError'){status('','לחץ נגן להפעלה');wantPlay=false}});
+ stallT=setTimeout(()=>{if(audio.readyState<3&&wantPlay)fail()},12000)}
+function fail(){const s=ST[cur];if(!wantPlay)return;
+ if(urlIx<s.u.length-1){urlIx++;load();return}
+ if(autoRe&&retries<2){retries++;urlIx=0;status('load','מנסה שוב…');setTimeout(()=>wantPlay&&load(),2500);return}
+ status('err','התחנה לא זמינה כרגע');toast(s.n+' לא זמינה כרגע – נסה תחנה אחרת');wantPlay=false;app.classList.remove('playing')}
+function tune(i,play){if(i<0||i>=ST.length)return;const ch=i!==cur;cur=i;store.set('cur',cur);const s=ST[i];
+ $('#npName').textContent=s.n;$('#npDesc').textContent=s.d;showFreq(s);if(ch)crackle();render();
+ const row=rows.querySelector(`.row[data-i="${i}"]`);if(row){const t=row.offsetTop-rows.offsetTop,b=t+row.offsetHeight;if(t<rows.scrollTop)rows.scrollTo({top:t,behavior:'smooth'});else if(b>rows.scrollTop+rows.clientHeight)rows.scrollTo({top:b-rows.clientHeight,behavior:'smooth'})}
+ document.title=s.n+' – כל החדשות';
+ if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:s.n,artist:'כל החדשות • '+(s.f?s.f.toFixed(1)+' FM':'שידור ברשת'),album:s.d})}catch(e){}}
+ if(play){wantPlay=true;urlIx=0;retries=0;load()}else status('',s.f?s.f.toFixed(1)+' FM':'שידור ברשת')}
+function play(){if(cur<0)return tune(0,true);wantPlay=true;urlIx=0;retries=0;load()}
+function pause(){wantPlay=false;clearTimeout(stallT);audio.pause();audio.removeAttribute('src');audio.load();status('','מושהה')}
+const toggle=()=>(wantPlay?pause():play());
+function step(d){let n;if(shuffle&&ST.length>1){do n=Math.floor(Math.random()*ST.length);while(n===cur)}else{const v=visible().map(x=>x.i),list=v.length?v:ST.map((_,i)=>i);const p=list.indexOf(cur);n=list[(p+d+list.length)%list.length]}tune(n,true)}
+audio.addEventListener('playing',()=>{clearTimeout(stallT);retries=0;status('live','בשידור חי')});
+audio.addEventListener('waiting',()=>{if(wantPlay){status('load','טוען…');clearTimeout(stallT);stallT=setTimeout(()=>audio.readyState<3&&wantPlay&&fail(),12000)}});
+audio.addEventListener('error',()=>wantPlay&&fail());
+audio.addEventListener('ended',()=>{if(wantPlay&&autoRe){urlIx=0;load()}});
+
+$('#playBtn').onclick=toggle;$('#grille').onclick=toggle;
+$('#prevBtn').onclick=()=>step(-1);$('#nextBtn').onclick=()=>step(1);
+const setShuf=()=>{$('#shufBtn').classList.toggle('on',shuffle);store.set('shuf',shuffle)};
+$('#shufBtn').onclick=()=>{shuffle=!shuffle;setShuf();toast(shuffle?'ערבוב פעיל – הבא/הקודם יבחרו תחנה אקראית':'ערבוב כבוי')};
+const setAuto=()=>{$('#repBtn').classList.toggle('on',autoRe);store.set('auto',autoRe)};
+$('#repBtn').onclick=()=>{autoRe=!autoRe;setAuto();toast(autoRe?'חיבור מחדש אוטומטי פעיל':'חיבור מחדש אוטומטי כבוי')};
+
+/* volume */
+const volR=$('#vol');
+function setVol(v,save=true){vol=Math.max(0,Math.min(100,Math.round(v)));if(vol>0&&muted)setMute(false);audio.volume=muted?0:vol/100;volR.value=vol;volR.style.setProperty('--p',vol+'%');
+ $('#volRot').style.transform=`rotate(${-135+vol*2.7}deg)`;$('#volKnob').setAttribute('aria-valuenow',vol);if(save)store.set('vol',vol)}
+function setMute(m){muted=m;audio.volume=muted?0:vol/100;$('#muteX').setAttribute('opacity',m?1:0);$('#muteBtn').classList.toggle('on',m)}
+volR.oninput=()=>setVol(+volR.value);
+$('#muteBtn').onclick=()=>{setMute(!muted);toast(muted?'מושתק':'הקול חזר')};
+$('#loudBtn').onclick=()=>setVol(vol+10);
+
+/* knobs: drag to rotate */
+function knob(el,onDelta){let last=null,c;
+ const ang=e=>Math.atan2(e.clientY-c.y,e.clientX-c.x)*180/Math.PI;
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);const r=el.getBoundingClientRect();c={x:r.left+r.width/2,y:r.top+r.height/2};last=ang(e);el.moved=0});
+ el.addEventListener('pointermove',e=>{if(last==null)return;let a=ang(e),d=a-last;if(d>180)d-=360;if(d<-180)d+=360;last=a;el.moved+=Math.abs(d);onDelta(d)});
+ const up=()=>{last=null};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('wheel',e=>{e.preventDefault();onDelta(e.deltaY<0?12:-12)},{passive:false})}
+knob($('#volKnob'),d=>setVol(vol+d/2.7));
+$('#volKnob').addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();setVol(vol+5)}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();setVol(vol-5)}});
+let tuneAng=0,acc=0,tuneT;
+const tk=$('#tuneKnob');
+knob(tk,d=>{tuneAng+=d;$('#tuneRot').style.transform=`rotate(${tuneAng}deg)`;acc+=d;
+ if(Math.abs(acc)>=36){const dir=acc>0?1:-1;acc=0;const order=ST.map((s,i)=>i).filter(i=>ST[i].f).sort((a,b)=>ST[a].f-ST[b].f);const p=order.indexOf(cur);const n=order[Math.max(0,Math.min(order.length-1,(p<0?0:p+dir)))];
+  if(n!==cur){tune(n,false);clearTimeout(tuneT);tuneT=setTimeout(()=>{wantPlay=true;urlIx=0;retries=0;load()},700)}}});
+tk.addEventListener('click',()=>{if(tk.moved>8)return;tuneAng+=36;$('#tuneRot').style.transform=`rotate(${tuneAng}deg)`;freqStep(1)});
+tk.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();freqStep(1)}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();freqStep(-1)}});
+function freqStep(dir){const order=ST.map((s,i)=>i).filter(i=>ST[i].f).sort((a,b)=>ST[a].f-ST[b].f);const p=order.indexOf(cur);tune(order[(p<0?0:p+dir+order.length)%order.length],true)}
+
+/* dial drag */
+const glass=$('#glass'),needle=$('#needle');
+const fFromX=x=>{const r=glass.getBoundingClientRect();const px=(x-r.left)/r.width*400;return Math.max(88,Math.min(108,88+(px-62)/256*20))};
+const nearest=f=>ST.reduce((b,s,i)=>s.f&&Math.abs(s.f-f)<Math.abs(ST[b].f-f)?i:b,0);
+let dragging=false;
+glass.addEventListener('pointerdown',e=>{dragging=true;glass.setPointerCapture(e.pointerId);needle.classList.add('drag');const f=fFromX(e.clientX);setNeedle(f)});
+glass.addEventListener('pointermove',e=>{if(!dragging)return;const f=fFromX(e.clientX);setNeedle(f);const n=nearest(f);if(Math.abs(ST[n].f-f)<.15&&n!==cur){crackle()}});
+glass.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;needle.classList.remove('drag');tune(nearest(fFromX(e.clientX)),true)});
+glass.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();freqStep(1)}if(e.key==='ArrowLeft'){e.preventDefault();freqStep(-1)}});
+
+/* header: search + menu */
+$('#searchBtn').onclick=()=>{const s=$('#search'),o=s.classList.toggle('open');if(o)setTimeout(()=>$('#q').focus(),200);else{$('#q').value='';query='';render()}};
+$('#q').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
+
+
+/* keyboard + media keys */
+document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;
+ if(e.code==='Space'&&!e.target.closest('button,[role=button]')){e.preventDefault();toggle()}
+ else if(e.key==='ArrowRight'&&e.target===document.body)step(-1);else if(e.key==='ArrowLeft'&&e.target===document.body)step(1);
+ else if(e.key==='ArrowUp'&&e.target===document.body){e.preventDefault();setVol(vol+5)}else if(e.key==='ArrowDown'&&e.target===document.body){e.preventDefault();setVol(vol-5)}
+ else if(e.key.toLowerCase()==='m'||e.key==='צ')setMute(!muted);});
+if('mediaSession' in navigator){try{const m=navigator.mediaSession;m.setActionHandler('play',play);m.setActionHandler('pause',pause);m.setActionHandler('stop',pause);m.setActionHandler('nexttrack',()=>step(1));m.setActionHandler('previoustrack',()=>step(-1))}catch(e){}}
+
+/* lock the page: only the station list and tabs may scroll */
+const canScroll=el=>{for(;el&&el!==document.body;el=el.parentElement){if(el.classList&&(el.classList.contains('rows')||el.classList.contains('tabs')))return el}return null};
+let ty=0;document.addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1){e.preventDefault();return}const s=canScroll(e.target);if(!s){e.preventDefault();return}
+ if(s.classList.contains('rows')){const dy=e.touches[0].clientY-ty;if((s.scrollTop<=0&&dy>0)||(s.scrollTop+s.clientHeight>=s.scrollHeight-1&&dy<0))e.preventDefault()}},{passive:false});
+['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+window.addEventListener('scroll',()=>{if(window.scrollY)window.scrollTo(0,0)});
+/* init */
+setVol(vol,false);setShuf();setAuto();render();
+if(cur>=0&&cur<ST.length){const s=ST[cur];$('#npName').textContent=s.n;$('#npDesc').textContent=s.d;showFreq(s);status('',(s.f?s.f.toFixed(1)+' FM':'שידור ברשת')+' • לחץ נגן')}else{cur=-1;setNeedle(98,false)}
+}
+</script>
+</body>
+</html>
